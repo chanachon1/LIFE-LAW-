@@ -1,0 +1,1646 @@
+<!doctype html>
+<html lang="th" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LIFE &amp; LAW</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/_sdk/element_sdk.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
+    <style>
+        body {
+            box-sizing: border-box;
+        }
+        * {
+            font-family: 'Prompt', sans-serif;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.4); }
+            50% { box-shadow: 0 0 40px rgba(99, 102, 241, 0.8); }
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .float-animation {
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        .pulse-glow {
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+        
+        .shake {
+            animation: shake 0.5s ease-in-out;
+        }
+        
+        .slide-in {
+            animation: slideIn 0.6s ease-out forwards;
+        }
+        
+        .game-btn {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .game-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+        
+        .game-btn:hover::before {
+            left: 100%;
+        }
+        
+        .game-btn:hover {
+            transform: translateY(-3px) scale(1.02);
+        }
+        
+        .game-btn:active {
+            transform: translateY(0) scale(0.98);
+        }
+        
+        .character-card {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .character-card:hover {
+            transform: translateY(-10px) rotateY(5deg);
+        }
+        
+        .stat-bar {
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .neon-border {
+            box-shadow: 0 0 5px theme('colors.indigo.400'),
+                        0 0 20px theme('colors.indigo.600'),
+                        inset 0 0 10px rgba(99, 102, 241, 0.1);
+        }
+        
+        .progress-segment {
+            transition: all 0.3s ease;
+        }
+        
+        .scenario-option {
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        
+        .scenario-option:hover {
+            border-color: #818cf8;
+            background: rgba(129, 140, 248, 0.1);
+        }
+        
+        .timer-bar {
+            transition: width 0.1s linear;
+        }
+        
+        .ending-card {
+            animation: slideIn 0.8s ease-out forwards;
+        }
+        
+        .sound-button {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+        
+        .sound-button:hover {
+            transform: scale(1.1);
+        }
+        
+        .sound-button:active {
+            transform: scale(0.95);
+        }
+    </style>
+    <style>@view-transition { navigation: auto; }</style>
+    <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+</head>
+<body class="h-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 text-white overflow-auto">
+    <!-- Sound Toggle Button -->
+    <button id="soundToggle" class="sound-button w-12 h-12 rounded-full glass-effect flex items-center justify-center text-2xl cursor-pointer hover:neon-border" onclick="toggleSound()">
+        🔊
+    </button>
+    
+    <div id="app" class="min-h-full w-full"></div>
+    
+    <script>
+        // Sound System
+        const soundEnabled = { value: true };
+        
+        // Web Audio API for sound effects
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        // Sound effect generator using Web Audio API
+        function playSoundEffect(type) {
+            if (!soundEnabled.value) return;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            const now = audioContext.currentTime;
+            
+            switch(type) {
+                case 'click':
+                    oscillator.frequency.setValueAtTime(800, now);
+                    oscillator.frequency.exponentialRampToValueAtTime(600, now + 0.1);
+                    gainNode.gain.setValueAtTime(0.3, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    oscillator.start(now);
+                    oscillator.stop(now + 0.1);
+                    break;
+                    
+                case 'correct':
+                    oscillator.type = 'sine';
+                    oscillator.frequency.setValueAtTime(523.25, now); // C5
+                    oscillator.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                    oscillator.frequency.setValueAtTime(783.99, now + 0.2); // G5
+                    gainNode.gain.setValueAtTime(0.3, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    oscillator.start(now);
+                    oscillator.stop(now + 0.4);
+                    break;
+                    
+                case 'wrong':
+                    oscillator.type = 'sawtooth';
+                    oscillator.frequency.setValueAtTime(200, now);
+                    oscillator.frequency.exponentialRampToValueAtTime(100, now + 0.3);
+                    gainNode.gain.setValueAtTime(0.3, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    oscillator.start(now);
+                    oscillator.stop(now + 0.3);
+                    break;
+                    
+                case 'alert':
+                    oscillator.type = 'square';
+                    oscillator.frequency.setValueAtTime(880, now);
+                    oscillator.frequency.setValueAtTime(440, now + 0.1);
+                    oscillator.frequency.setValueAtTime(880, now + 0.2);
+                    gainNode.gain.setValueAtTime(0.3, now);
+                    gainNode.gain.setValueAtTime(0.3, now + 0.3);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    oscillator.start(now);
+                    oscillator.stop(now + 0.4);
+                    break;
+                    
+                case 'victory':
+                    oscillator.type = 'sine';
+                    oscillator.frequency.setValueAtTime(523.25, now); // C5
+                    oscillator.frequency.setValueAtTime(659.25, now + 0.15); // E5
+                    oscillator.frequency.setValueAtTime(783.99, now + 0.3); // G5
+                    oscillator.frequency.setValueAtTime(1046.50, now + 0.45); // C6
+                    gainNode.gain.setValueAtTime(0.3, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.7);
+                    oscillator.start(now);
+                    oscillator.stop(now + 0.7);
+                    break;
+                    
+                case 'gameover':
+                    oscillator.type = 'sawtooth';
+                    oscillator.frequency.setValueAtTime(400, now);
+                    oscillator.frequency.exponentialRampToValueAtTime(100, now + 0.5);
+                    gainNode.gain.setValueAtTime(0.3, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                    oscillator.start(now);
+                    oscillator.stop(now + 0.5);
+                    break;
+            }
+        }
+        
+        // Background music using Web Audio API
+        let bgMusicInterval = null;
+        const bgMusicNotes = [
+            { freq: 261.63, duration: 0.3 }, // C4
+            { freq: 329.63, duration: 0.3 }, // E4
+            { freq: 392.00, duration: 0.3 }, // G4
+            { freq: 523.25, duration: 0.3 }, // C5
+            { freq: 392.00, duration: 0.3 }, // G4
+            { freq: 329.63, duration: 0.3 }, // E4
+        ];
+        let currentNoteIndex = 0;
+        
+        function playBackgroundMusic() {
+            if (!soundEnabled.value) return;
+            
+            const note = bgMusicNotes[currentNoteIndex];
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(note.freq, audioContext.currentTime);
+            
+            gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+            gainNode.gain.linearRampToValueAtTime(0.05, audioContext.currentTime + 0.05);
+            gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + note.duration);
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + note.duration);
+            
+            currentNoteIndex = (currentNoteIndex + 1) % bgMusicNotes.length;
+        }
+        
+        function startBackgroundMusic() {
+            if (bgMusicInterval) return;
+            bgMusicInterval = setInterval(() => {
+                if (soundEnabled.value) {
+                    playBackgroundMusic();
+                }
+            }, 400);
+        }
+        
+        function stopBackgroundMusic() {
+            if (bgMusicInterval) {
+                clearInterval(bgMusicInterval);
+                bgMusicInterval = null;
+            }
+        }
+        
+        function toggleSound() {
+            soundEnabled.value = !soundEnabled.value;
+            const btn = document.getElementById('soundToggle');
+            if (btn) {
+                btn.textContent = soundEnabled.value ? '🔊' : '🔇';
+            }
+            
+            if (soundEnabled.value) {
+                startBackgroundMusic();
+                playSoundEffect('click');
+            } else {
+                stopBackgroundMusic();
+            }
+        }
+        
+        // Game Configuration
+        const defaultConfig = {
+            game_title: "LIFE & LAW",
+            primary_color: "#6366f1",
+            secondary_color: "#a855f7",
+            accent_color: "#22d3ee",
+            text_color: "#f8fafc",
+            bg_color: "#0f172a"
+        };
+
+        let config = { ...defaultConfig };
+
+        // Game State
+        let gameState = {
+            currentScreen: 'start',
+            selectedCharacter: null,
+            stats: {
+                legal: 50,
+                reputation: 50,
+                profit: 50
+            },
+            progress: 0,
+            currentScenario: 0,
+            decisions: [],
+            randomEvents: [],
+            ending: null,
+            isEmergency: false,
+            timerValue: 100
+        };
+
+        // Character Data
+        const characters = [
+            {
+                id: 'admin',
+                name: 'แอดมินบริษัท',
+                icon: '💼',
+                color: 'from-blue-500 to-cyan-500',
+                laws: ['PDPA', 'กฎหมายคอมพิวเตอร์'],
+                description: 'ดูแลระบบข้อมูลและความปลอดภัยทางไซเบอร์'
+            },
+            {
+                id: 'hr',
+                name: 'HR',
+                icon: '👥',
+                color: 'from-green-500 to-emerald-500',
+                laws: ['กฎหมายแรงงาน', 'PDPA'],
+                description: 'จัดการทรัพยากรบุคคลและข้อมูลพนักงาน'
+            },
+            {
+                id: 'shop',
+                name: 'เจ้าของร้านออนไลน์',
+                icon: '🛒',
+                color: 'from-orange-500 to-red-500',
+                laws: ['กฎหมายธุรกรรมอิเล็กทรอนิกส์', 'PDPA'],
+                description: 'ขายสินค้าและบริการผ่านช่องทางออนไลน์'
+            },
+            {
+                id: 'dev',
+                name: 'โปรแกรมเมอร์',
+                icon: '💻',
+                color: 'from-purple-500 to-pink-500',
+                laws: ['กฎหมายคอมพิวเตอร์', 'ทรัพย์สินทางปัญญา'],
+                description: 'พัฒนาซอฟต์แวร์และระบบดิจิทัล'
+            }
+        ];
+
+        // Scenarios per character
+        const scenarios = {
+            admin: [
+                {
+                    id: 1,
+                    title: '📧 อีเมลน่าสงสัย',
+                    description: 'คุณได้รับอีเมลจากผู้บริหารระดับสูงขอให้ส่งข้อมูลลูกค้าทั้งหมดเป็นไฟล์ Excel ด่วน! แต่อีเมลมาจากที่อยู่แปลกๆ',
+                    type: 'normal',
+                    options: [
+                        {
+                            text: '✅ ตรวจสอบกับผู้บริหารโดยตรงก่อน',
+                            effects: { legal: 10, reputation: 10, profit: -5 },
+                            feedback: '✔ ถูกต้อง! การตรวจสอบยืนยันตัวตนช่วยป้องกัน Phishing และการรั่วไหลของข้อมูล',
+                            isCorrect: true
+                        },
+                        {
+                            text: '📤 ส่งข้อมูลทันทีเพราะเป็นคำสั่งผู้บริหาร',
+                            effects: { legal: -30, reputation: -20, profit: -40 },
+                            feedback: '❌ อันตราย! นี่อาจเป็น Business Email Compromise (BEC) ผิด PDPA มาตรา 27',
+                            isCorrect: false,
+                            triggerEvent: 'data_breach'
+                        },
+                        {
+                            text: '🔒 รายงานทีม IT Security ก่อน',
+                            effects: { legal: 15, reputation: 15, profit: 0 },
+                            feedback: '✔ ยอดเยี่ยม! ปฏิบัติตามนโยบายความปลอดภัยขององค์กร',
+                            isCorrect: true
+                        }
+                    ]
+                },
+                {
+                    id: 2,
+                    title: '🔓 USB ปริศนา',
+                    description: 'พบ USB Drive ตกอยู่หน้าออฟฟิศ มีป้ายเขียนว่า "เงินเดือนพนักงาน 2024"',
+                    type: 'normal',
+                    options: [
+                        {
+                            text: '💻 เสียบดูในคอมทันที น่าสนใจมาก!',
+                            effects: { legal: -25, reputation: -15, profit: -30 },
+                            feedback: '❌ อันตราย! USB ไม่ทราบที่มาอาจมีมัลแวร์ ผิดพ.ร.บ.คอมพิวเตอร์',
+                            isCorrect: false,
+                            triggerEvent: 'malware'
+                        },
+                        {
+                            text: '🗑️ ทิ้งไปเลย ไม่เกี่ยวกับเรา',
+                            effects: { legal: 0, reputation: -5, profit: 0 },
+                            feedback: '⚠️ ไม่ผิดกฎหมาย แต่ควรรายงานเพื่อความปลอดภัยองค์กร',
+                            isCorrect: false
+                        },
+                        {
+                            text: '🔐 ส่งให้ทีม IT ตรวจสอบในห้อง Sandbox',
+                            effects: { legal: 10, reputation: 15, profit: 5 },
+                            feedback: '✔ ถูกต้อง! ปฏิบัติตามมาตรฐานความปลอดภัยทางไซเบอร์',
+                            isCorrect: true
+                        }
+                    ]
+                },
+                {
+                    id: 3,
+                    title: '📊 ขอข้อมูลลูกค้า',
+                    description: 'ทีมการตลาดขอข้อมูลลูกค้าทั้งหมดเพื่อทำแคมเปญใหม่ โดยไม่ระบุวัตถุประสงค์ชัดเจน',
+                    type: 'normal',
+                    options: [
+                        {
+                            text: '📤 ส่งข้อมูลทั้งหมดให้ตามที่ขอ',
+                            effects: { legal: -20, reputation: -10, profit: -15 },
+                            feedback: '❌ ผิด PDPA! ต้องมีวัตถุประสงค์ชัดเจนและจำกัดการใช้ข้อมูล',
+                            isCorrect: false
+                        },
+                        {
+                            text: '❓ ขอให้ระบุวัตถุประสงค์และขอบเขตการใช้งาน',
+                            effects: { legal: 15, reputation: 10, profit: 0 },
+                            feedback: '✔ ถูกต้อง! ตาม PDPA ต้องจำกัดวัตถุประสงค์การใช้ข้อมูล (มาตรา 21)',
+                            isCorrect: true
+                        },
+                        {
+                            text: '🚫 ปฏิเสธทันทีโดยไม่ให้เหตุผล',
+                            effects: { legal: 5, reputation: -10, profit: -5 },
+                            feedback: '⚠️ ถูกกฎหมายแต่ควรอธิบายเหตุผลเพื่อความร่วมมือที่ดี',
+                            isCorrect: false
+                        }
+                    ]
+                },
+                {
+                    id: 4,
+                    title: '🚨 ด่านฉุกเฉิน!',
+                    description: 'ระบบแจ้งเตือน! มีการเข้าถึงฐานข้อมูลจาก IP แปลกประหลาด เวลา 03:00 น. คุณมีเวลา 10 วินาทีตัดสินใจ!',
+                    type: 'emergency',
+                    timeLimit: 10,
+                    options: [
+                        {
+                            text: '🔴 ปิดการเข้าถึงทันทีและแจ้ง DPO',
+                            effects: { legal: 20, reputation: 15, profit: -10 },
+                            feedback: '✔ ยอดเยี่ยม! ตอบสนองเหตุการณ์รวดเร็วตาม PDPA มาตรา 37',
+                            isCorrect: true
+                        },
+                        {
+                            text: '⏰ รอดูก่อน อาจเป็นพนักงานทำงานล่วงเวลา',
+                            effects: { legal: -25, reputation: -20, profit: -35 },
+                            feedback: '❌ ช้าเกินไป! ข้อมูลอาจรั่วไหลแล้ว ผิดหน้าที่ดูแลข้อมูล',
+                            isCorrect: false,
+                            triggerEvent: 'data_breach'
+                        }
+                    ]
+                },
+                {
+                    id: 5,
+                    title: '📝 นโยบายความเป็นส่วนตัว',
+                    description: 'บริษัทกำลังปรับปรุงเว็บไซต์ ผู้บริหารขอให้เก็บ Cookie โดยไม่ต้องมี Consent Banner เพื่อไม่รบกวนลูกค้า',
+                    type: 'hard',
+                    options: [
+                        {
+                            text: '👍 ทำตามที่ผู้บริหารสั่ง',
+                            effects: { legal: -30, reputation: -15, profit: 5 },
+                            feedback: '❌ ผิด PDPA! Cookie ที่ไม่จำเป็นต้องขอความยินยอม',
+                            isCorrect: false
+                        },
+                        {
+                            text: '💬 อธิบายความเสี่ยงทางกฎหมายให้ผู้บริหาร',
+                            effects: { legal: 10, reputation: 5, profit: -5 },
+                            feedback: '✔ ดี! แต่ต้องนำเสนอทางเลือกที่ดีกว่าด้วย',
+                            isCorrect: true
+                        },
+                        {
+                            text: '📋 เสนอ Cookie Banner แบบ user-friendly',
+                            effects: { legal: 15, reputation: 15, profit: 5 },
+                            feedback: '✔ ยอดเยี่ยม! สมดุลระหว่างกฎหมายและประสบการณ์ผู้ใช้',
+                            isCorrect: true
+                        }
+                    ]
+                }
+            ],
+            hr: [
+                {
+                    id: 1,
+                    title: '📋 ใบสมัครงาน',
+                    description: 'ผู้สมัครงานส่งใบสมัครพร้อมข้อมูลส่วนตัวครบถ้วน คุณจะเก็บข้อมูลอย่างไร?',
+                    type: 'normal',
+                    options: [
+                        {
+                            text: '📁 เก็บไว้ในแฟ้มทุกคนไม่จำกัดเวลา',
+                            effects: { legal: -20, reputation: -10, profit: 0 },
+                            feedback: '❌ ผิด PDPA! ต้องกำหนดระยะเวลาเก็บรักษาและทำลายเมื่อไม่จำเป็น',
+                            isCorrect: false
+                        },
+                        {
+                            text: '🔒 เก็บเฉพาะข้อมูลที่จำเป็น กำหนดระยะเวลาเก็บรักษา',
+                            effects: { legal: 15, reputation: 10, profit: 5 },
+                            feedback: '✔ ถูกต้อง! ตามหลัก Data Minimization ใน PDPA',
+                            isCorrect: true
+                        },
+                        {
+                            text: '📧 ส่งต่อให้ทุกแผนกดูประกอบการพิจารณา',
+                            effects: { legal: -15, reputation: -5, profit: -10 },
+                            feedback: '❌ ผิด! แชร์ข้อมูลเกินความจำเป็น ผิดหลัก Purpose Limitation',
+                            isCorrect: false
+                        }
+                    ]
+                },
+                {
+                    id: 2,
+                    title: '🏥 ใบรับรองแพทย์',
+                    description: 'พนักงานส่งใบรับรองแพทย์ลาป่วย ระบุโรคเรื้อรังที่เป็น หัวหน้าแผนกขอดูข้อมูลนี้',
+                    type: 'normal',
+                    options: [
+                        {
+                            text: '📤 ส่งสำเนาให้หัวหน้าตามที่ขอ',
+                            effects: { legal: -25, reputation: -15, profit: -10 },
+                            feedback: '❌ ผิด PDPA! ข้อมูลสุขภาพเป็นข้อมูลอ่อนไหว (Sensitive Data) มาตรา 26',
+                            isCorrect: false
+                        },
+                        {
+                            text: '📝 แจ้งหัวหน้าเฉพาะวันลา ไม่เปิดเผยรายละเอียดโรค',
+                            effects: { legal: 15, reputation: 10, profit: 5 },
+                            feedback: '✔ ถูกต้อง! เปิดเผยเท่าที่จำเป็นตามหน้าที่การงาน',
+                            isCorrect: true
+                        },
+                        {
+                            text: '🚫 ปฏิเสธให้ข้อมูลทั้งหมด',
+                            effects: { legal: 5, reputation: -10, profit: -5 },
+                            feedback: '⚠️ ถูกกฎหมายแต่อาจกระทบการบริหารงาน',
+                            isCorrect: false
+                        }
+                    ]
+                },
+                {
+                    id: 3,
+                    title: '💰 เงินเดือน',
+                    description: 'พนักงานคนหนึ่งขอดูข้อมูลเงินเดือนของเพื่อนร่วมงานเพื่อเปรียบเทียบ',
+                    type: 'normal',
+                    options: [
+                        {
+                            text: '📊 ให้ดูเฉพาะค่าเฉลี่ยตำแหน่งเดียวกัน',
+                            effects: { legal: 10, reputation: 5, profit: 0 },
+                            feedback: '✔ ดี! ให้ข้อมูลที่เป็นประโยชน์โดยไม่ละเมิดความเป็นส่วนตัว',
+                            isCorrect: true
+                        },
+                        {
+                            text: '📋 ให้ดูรายละเอียดเงินเดือนทุกคน',
+                            effects: { legal: -30, reputation: -20, profit: -15 },
+                            feedback: '❌ ผิด PDPA และผิดจริยธรรม! เงินเดือนเป็นข้อมูลส่วนบุคคล',
+                            isCorrect: false
+                        },
+                        {
+                            text: '🚫 ปฏิเสธและอธิบายเหตุผล',
+                            effects: { legal: 10, reputation: 5, profit: 0 },
+                            feedback: '✔ ถูกต้อง! รักษาความลับข้อมูลพนักงาน',
+                            isCorrect: true
+                        }
+                    ]
+                },
+                {
+                    id: 4,
+                    title: '🚨 ด่านฉุกเฉิน!',
+                    description: 'พนักงานโพสต์ข้อความด่าบริษัทในโซเชียลมีเดีย มีเวลา 10 วินาทีตัดสินใจ!',
+                    type: 'emergency',
+                    timeLimit: 10,
+                    options: [
+                        {
+                            text: '🔥 เลิกจ้างทันทีโดยไม่จ่ายค่าชดเชย',
+                            effects: { legal: -30, reputation: -20, profit: -40 },
+                            feedback: '❌ ผิดกฎหมายแรงงาน! ต้องมีกระบวนการตามขั้นตอน',
+                            isCorrect: false,
+                            triggerEvent: 'lawsuit'
+                        },
+                        {
+                            text: '📝 เรียกมาพูดคุยและทำบันทึกเป็นลายลักษณ์อักษร',
+                            effects: { legal: 15, reputation: 10, profit: 0 },
+                            feedback: '✔ ถูกต้อง! ดำเนินการตามขั้นตอนทางวินัย',
+                            isCorrect: true
+                        }
+                    ]
+                },
+                {
+                    id: 5,
+                    title: '📱 กล้องวงจรปิด',
+                    description: 'ผู้บริหารต้องการติดกล้องวงจรปิดในห้องน้ำเพื่อป้องกันการโจรกรรม',
+                    type: 'hard',
+                    options: [
+                        {
+                            text: '👍 ติดตั้งตามคำสั่ง เป็นนโยบายบริษัท',
+                            effects: { legal: -40, reputation: -30, profit: -50 },
+                            feedback: '❌ ผิดกฎหมาย! ละเมิดความเป็นส่วนตัวอย่างร้ายแรง',
+                            isCorrect: false,
+                            triggerEvent: 'lawsuit'
+                        },
+                        {
+                            text: '💬 อธิบายความเสี่ยงทางกฎหมายและเสนอทางเลือกอื่น',
+                            effects: { legal: 15, reputation: 15, profit: 5 },
+                            feedback: '✔ ยอดเยี่ยม! ติดกล้องได้เฉพาะพื้นที่สาธารณะและต้องแจ้งให้ทราบ',
+                            isCorrect: true
+                        },
+                        {
+                            text: '🚫 ปฏิเสธทันทีโดยไม่อธิบาย',
+                            effects: { legal: 10, reputation: -5, profit: -10 },
+                            feedback: '⚠️ ถูกกฎหมาย แต่ควรให้เหตุผลและทางเลือก',
+                            isCorrect: false
+                        }
+                    ]
+                }
+            ],
+            shop: [
+                {
+                    id: 1,
+                    title: '🛍️ ข้อมูลลูกค้า',
+                    description: 'ลูกค้าสั่งซื้อสินค้า คุณจะเก็บข้อมูลอะไรบ้าง?',
+                    type: 'normal',
+                    options: [
+                        {
+                            text: '📋 ชื่อ ที่อยู่ เบอร์โทร อีเมล เลขบัตรประชาชน รายได้',
+                            effects: { legal: -25, reputation: -15, profit: -10 },
+                            feedback: '❌ เก็บข้อมูลเกินความจำเป็น! ผิดหลัก Data Minimization ใน PDPA',
+                            isCorrect: false
+                        },
+                        {
+                            text: '📦 ชื่อ ที่อยู่จัดส่ง เบอร์โทร อีเมล (ถ้าต้องการ)',
+                            effects: { legal: 15, reputation: 10, profit: 5 },
+                            feedback: '✔ ถูกต้อง! เก็บเฉพาะข้อมูลที่จำเป็นสำหรับการจัดส่ง',
+                            isCorrect: true
+                        },
+                        {
+                            text: '📱 เบอร์โทรอย่างเดียวพอ',
+                            effects: { legal: 5, reputation: -5, profit: -10 },
+                            feedback: '⚠️ ไม่ผิดกฎหมาย แต่ไม่พอสำหรับการจัดส่ง',
+                            isCorrect: false
+                        }
+                    ]
+                },
+                {
+                    id: 2,
+                    title: '📸 รีวิวสินค้า',
+                    description: 'ลูกค้าส่งรูปรีวิวสินค้าพร้อมใบหน้าให้ คุณจะเอาไปโพสต์โปรโมทได้เลยไหม?',
+                    type: 'normal',
+                    options: [
+                        {
+                            text: '📱 โพสต์เลย ลูกค้าส่งมาเองก็แปลว่ายินยอม',
+                            effects: { legal: -20, reputation: -10, profit: -15 },
+                            feedback: '❌ ผิด PDPA! ต้องขอความยินยอมชัดเจนก่อนใช้ภาพเชิงพาณิชย์',
+                            isCorrect: false
+                        },
+                        {
+                            text: '💬 ขอความยินยอมเป็นลายลักษณ์อักษรก่อนโพสต์',
+                            effects: { legal: 15, reputation: 15, profit: 10 },
+                            feedback: '✔ ถูกต้อง! ตาม PDPA ต้องขอ Consent ก่อนใช้ข้อมูลส่วนบุคคล',
+                            isCorrect: true
+                        },
+                        {
+                            text: '✂️ ครอปเอาเฉพาะสินค้า ไม่เห็นหน้าลูกค้า',
+                            effects: { legal: 10, reputation: 5, profit: 5 },
+                            feedback: '✔ ดี! ไม่มีข้อมูลส่วนบุคคล ไม่ต้องขอความยินยอม',
+                            isCorrect: true
+                        }
+                    ]
+                },
+                {
+                    id: 3,
+                    title: '💳 ข้อมูลบัตรเครดิต',
+                    description: 'ลูกค้าให้เลขบัตรเครดิตผ่าน LINE เพื่อชำระเงิน',
+                    type: 'normal',
+                    options: [
+                        {
+                            text: '💰 รับชำระและเก็บข้อมูลบัตรไว้ใช้ครั้งหน้า',
+                            effects: { legal: -35, reputation: -25, profit: -40 },
+                            feedback: '❌ ผิดกฎหมายร้ายแรง! ห้ามเก็บข้อมูลบัตรเครดิต ผิด PCI DSS',
+                            isCorrect: false,
+                            triggerEvent: 'lawsuit'
+                        },
+                        {
+                            text: '🔗 แนะนำให้ชำระผ่านระบบ Payment Gateway',
+                            effects: { legal: 15, reputation: 15, profit: 10 },
+                            feedback: '✔ ยอดเยี่ยม! ใช้ช่องทางที่ปลอดภัยและถูกกฎหมาย',
+                            isCorrect: true
+                        },
+                        {
+                            text: '📱 ขอโอนเงินแทน',
+                            effects: { legal: 10, reputation: 5, profit: 5 },
+                            feedback: '✔ ปลอดภัยกว่า แต่อาจไม่สะดวกสำหรับลูกค้า',
+                            isCorrect: true
+                        }
+                    ]
+                },
+                {
+                    id: 4,
+                    title: '🚨 ด่านฉุกเฉิน!',
+                    description: 'ลูกค้าโพสต์รีวิวเชิงลบพร้อมข้อมูลเท็จ ทำให้ยอดขายตก คุณมี 10 วินาที!',
+                    type: 'emergency',
+                    timeLimit: 10,
+                    options: [
+                        {
+                            text: '🔥 โพสต์ตอบโต้และเปิดเผยข้อมูลลูกค้าคนนั้น',
+                            effects: { legal: -40, reputation: -30, profit: -35 },
+                            feedback: '❌ ผิดกฎหมาย! ละเมิด PDPA และอาจถูกฟ้องหมิ่นประมาท',
+                            isCorrect: false,
+                            triggerEvent: 'lawsuit'
+                        },
+                        {
+                            text: '💬 ติดต่อลูกค้าเป็นการส่วนตัวเพื่อแก้ไขปัญหา',
+                            effects: { legal: 10, reputation: 15, profit: 10 },
+                            feedback: '✔ ถูกต้อง! แก้ปัญหาอย่างมืออาชีพ',
+                            isCorrect: true
+                        }
+                    ]
+                },
+                {
+                    id: 5,
+                    title: '📧 อีเมลโปรโมชั่น',
+                    description: 'คุณมีอีเมลลูกค้าเก่า 10,000 รายที่ไม่ได้สั่งซื้อนานแล้ว อยากส่งโปรโมชั่น',
+                    type: 'hard',
+                    options: [
+                        {
+                            text: '📤 ส่งอีเมลโปรโมชั่นให้ทุกคนเลย',
+                            effects: { legal: -20, reputation: -15, profit: -10 },
+                            feedback: '❌ อาจผิด PDPA! ต้องเคยขอ Consent สำหรับการตลาด',
+                            isCorrect: false
+                        },
+                        {
+                            text: '✅ ส่งเฉพาะคนที่เคยให้ Consent รับข่าวสาร',
+                            effects: { legal: 15, reputation: 10, profit: 10 },
+                            feedback: '✔ ถูกต้อง! ตาม PDPA มาตรา 19 ต้องมีฐานทางกฎหมาย',
+                            isCorrect: true
+                        },
+                        {
+                            text: '🗑️ ลบข้อมูลลูกค้าเก่าทั้งหมด',
+                            effects: { legal: 5, reputation: 0, profit: -15 },
+                            feedback: '⚠️ ไม่ผิดกฎหมาย แต่เสียโอกาสทางธุรกิจ',
+                            isCorrect: false
+                        }
+                    ]
+                }
+            ],
+            dev: [
+                {
+                    id: 1,
+                    title: '💾 Source Code',
+                    description: 'คุณกำลังพัฒนาระบบให้ลูกค้า ลูกค้าขอ Source Code ทั้งหมดรวมถึง Library ที่คุณซื้อมา',
+                    type: 'normal',
+                    options: [
+                        {
+                            text: '📦 ส่งให้ทั้งหมดเลย จ่ายเงินแล้วนี่',
+                            effects: { legal: -25, reputation: -10, profit: -20 },
+                            feedback: '❌ ผิด! Library ที่ซื้อมาอาจมี License ห้ามแจกจ่าย',
+                            isCorrect: false
+                        },
+                        {
+                            text: '📝 ส่งเฉพาะ Code ที่พัฒนาตัวเอง ชี้แจงเรื่อง License',
+                            effects: { legal: 15, reputation: 15, profit: 10 },
+                            feedback: '✔ ถูกต้อง! เคารพสิทธิ์ทรัพย์สินทางปัญญาและ License',
+                            isCorrect: true
+                        },
+                        {
+                            text: '🚫 ปฏิเสธให้ Source Code ทั้งหมด',
+                            effects: { legal: 5, reputation: -15, profit: -10 },
+                            feedback: '⚠️ ไม่ผิดกฎหมาย แต่อาจทำให้เสียลูกค้า',
+                            isCorrect: false
+                        }
+                    ]
+                },
+                {
+                    id: 2,
+                    title: '🖼️ รูปภาพในโปรเจค',
+                    description: 'ต้องใช้รูปภาพสำหรับเว็บไซต์ลูกค้า คุณจะหารูปจากไหน?',
+                    type: 'normal',
+                    options: [
+                        {
+                            text: '🔍 Google Images เลือกรูปสวยๆ มาใช้',
+                            effects: { legal: -30, reputation: -15, profit: -25 },
+                            feedback: '❌ ผิดลิขสิทธิ์! รูปใน Google อาจมีเจ้าของและสงวนสิทธิ์',
+                            isCorrect: false,
+                            triggerEvent: 'copyright'
+                        },
+                        {
+                            text: '📷 ใช้รูปจากเว็บ Free Stock Photo',
+                            effects: { legal: 10, reputation: 10, profit: 5 },
+                            feedback: '✔ ดี! แต่ต้องตรวจสอบ License ของแต่ละรูปด้วย',
+                            isCorrect: true
+                        },
+                        {
+                            text: '💰 ซื้อรูปจาก Stock Photo ที่มี License ชัดเจน',
+                            effects: { legal: 15, reputation: 15, profit: 0 },
+                            feedback: '✔ ยอดเยี่ยม! ปลอดภัยที่สุดทางกฎหมาย',
+                            isCorrect: true
+                        }
+                    ]
+                },
+                {
+                    id: 3,
+                    title: '🔐 ระบบ Login',
+                    description: 'ลูกค้าขอให้ทำระบบ Login ที่เก็บรหัสผ่านแบบ Plain Text เพื่อง่ายต่อการ Reset',
+                    type: 'normal',
+                    options: [
+                        {
+                            text: '👍 ทำตามที่ลูกค้าต้องการ',
+                            effects: { legal: -35, reputation: -25, profit: -40 },
+                            feedback: '❌ ผิดมาตรฐานความปลอดภัย! ผิด PDPA มาตรา 37(1)',
+                            isCorrect: false,
+                            triggerEvent: 'data_breach'
+                        },
+                        {
+                            text: '🔒 อธิบายความเสี่ยงและเสนอ Hash + Reset Link',
+                            effects: { legal: 15, reputation: 15, profit: 5 },
+                            feedback: '✔ ยอดเยี่ยม! ปฏิบัติตามมาตรฐาน OWASP',
+                            isCorrect: true
+                        },
+                        {
+                            text: '🚫 ปฏิเสธรับงานโปรเจคนี้',
+                            effects: { legal: 10, reputation: 0, profit: -20 },
+                            feedback: '⚠️ ไม่ผิด แต่อาจหาทางประนีประนอมได้',
+                            isCorrect: false
+                        }
+                    ]
+                },
+                {
+                    id: 4,
+                    title: '🚨 ด่านฉุกเฉิน!',
+                    description: 'พบ Bug ร้ายแรงในระบบที่ปล่อยไปแล้ว อาจทำให้ข้อมูลรั่วไหล คุณมี 10 วินาที!',
+                    type: 'emergency',
+                    timeLimit: 10,
+                    options: [
+                        {
+                            text: '🤫 แก้เงียบๆ ไม่บอกลูกค้า',
+                            effects: { legal: -25, reputation: -30, profit: -20 },
+                            feedback: '❌ ผิด! ต้องแจ้งเหตุละเมิดข้อมูลภายใน 72 ชั่วโมง',
+                            isCorrect: false,
+                            triggerEvent: 'data_breach'
+                        },
+                        {
+                            text: '🚨 แจ้งลูกค้าทันที พร้อม Hotfix',
+                            effects: { legal: 15, reputation: 10, profit: -5 },
+                            feedback: '✔ ถูกต้อง! ตาม PDPA มาตรา 37(4) ต้องแจ้งเหตุละเมิด',
+                            isCorrect: true
+                        }
+                    ]
+                },
+                {
+                    id: 5,
+                    title: '📜 Open Source',
+                    description: 'คุณใช้ Library GPL ในโปรเจคเชิงพาณิชย์ ลูกค้าไม่ต้องการเปิดเผย Source Code',
+                    type: 'hard',
+                    options: [
+                        {
+                            text: '🤷 ใช้ต่อไป คงไม่มีใครรู้',
+                            effects: { legal: -30, reputation: -20, profit: -30 },
+                            feedback: '❌ ผิด GPL License! อาจถูกฟ้องละเมิดลิขสิทธิ์',
+                            isCorrect: false,
+                            triggerEvent: 'copyright'
+                        },
+                        {
+                            text: '🔄 เปลี่ยนไปใช้ Library ที่มี License เหมาะสม (MIT, Apache)',
+                            effects: { legal: 15, reputation: 10, profit: 0 },
+                            feedback: '✔ ยอดเยี่ยม! เลือก License ที่เข้ากับ Business Model',
+                            isCorrect: true
+                        },
+                        {
+                            text: '📖 ขอให้ลูกค้า Open Source ตามเงื่อนไข GPL',
+                            effects: { legal: 10, reputation: 5, profit: -15 },
+                            feedback: '⚠️ ถูก License แต่ลูกค้าอาจไม่ยอม',
+                            isCorrect: false
+                        }
+                    ]
+                }
+            ]
+        };
+
+        // Random Events
+        const randomEvents = [
+            {
+                id: 'email_complaint',
+                icon: '📩',
+                title: 'อีเมลร้องเรียน!',
+                description: 'ลูกค้าส่งอีเมลร้องเรียนขอให้ลบข้อมูลส่วนตัวทั้งหมด (Right to Erasure)',
+                options: [
+                    { text: '✅ ดำเนินการลบภายใน 30 วัน', effects: { legal: 10, reputation: 10, profit: -5 }, isCorrect: true },
+                    { text: '❌ เพิกเฉย งานยุ่งมาก', effects: { legal: -20, reputation: -15, profit: -10 }, isCorrect: false }
+                ]
+            },
+            {
+                id: 'gov_audit',
+                icon: '🚨',
+                title: 'การตรวจสอบจาก สคส.!',
+                description: 'สำนักงานคณะกรรมการคุ้มครองข้อมูลส่วนบุคคลขอเข้าตรวจสอบการปฏิบัติตาม PDPA',
+                options: [
+                    { text: '📋 เตรียมเอกสารและให้ความร่วมมือเต็มที่', effects: { legal: 15, reputation: 10, profit: -10 }, isCorrect: true },
+                    { text: '⏰ ขอเลื่อนไปก่อน ยังไม่พร้อม', effects: { legal: -10, reputation: -10, profit: -5 }, isCorrect: false }
+                ]
+            },
+            {
+                id: 'social_news',
+                icon: '📰',
+                title: 'ข่าวหลุดในโซเชียล!',
+                description: 'มีคนโพสต์ว่าบริษัทของคุณเก็บข้อมูลโดยไม่ขอ Consent กำลังกลายเป็นไวรัล',
+                options: [
+                    { text: '📢 ออกแถลงการณ์ชี้แจงข้อเท็จจริงโปร่งใส', effects: { legal: 5, reputation: 15, profit: 0 }, isCorrect: true },
+                    { text: '🤫 นิ่งเฉย รอให้เรื่องเงียบ', effects: { legal: -5, reputation: -20, profit: -15 }, isCorrect: false }
+                ]
+            }
+        ];
+
+        // Render Functions
+        function render() {
+            const app = document.getElementById('app');
+            switch (gameState.currentScreen) {
+                case 'start':
+                    renderStartScreen(app);
+                    break;
+                case 'intro':
+                    renderIntroScreen(app);
+                    break;
+                case 'character':
+                    renderCharacterScreen(app);
+                    break;
+                case 'scenario':
+                    renderScenarioScreen(app);
+                    break;
+                case 'result':
+                    renderResultScreen(app);
+                    break;
+                case 'random_event':
+                    renderRandomEventScreen(app);
+                    break;
+                case 'ending':
+                    renderEndingScreen(app);
+                    break;
+                default:
+                    renderStartScreen(app);
+            }
+        }
+
+        function renderStartScreen(app) {
+            app.innerHTML = `
+                <div class="min-h-full flex flex-col items-center justify-center p-6 relative overflow-hidden">
+                    <!-- Animated Background -->
+                    <div class="absolute inset-0 overflow-hidden">
+                        <div class="absolute top-10 left-10 w-32 h-32 bg-indigo-500/20 rounded-full blur-3xl float-animation"></div>
+                        <div class="absolute bottom-20 right-10 w-40 h-40 bg-purple-500/20 rounded-full blur-3xl float-animation" style="animation-delay: 1s;"></div>
+                        <div class="absolute top-1/2 left-1/4 w-24 h-24 bg-cyan-500/20 rounded-full blur-3xl float-animation" style="animation-delay: 2s;"></div>
+                    </div>
+                    
+                    <!-- Main Content -->
+                    <div class="relative z-10 text-center slide-in">
+                        <!-- Logo -->
+                        <div class="mb-6">
+                            <div class="text-8xl mb-4 float-animation">⚖️</div>
+                            <h1 class="text-5xl md:text-7xl font-black mb-2">
+                                <span class="gradient-text">${config.game_title}</span>
+                            </h1>
+                            <p class="text-xl md:text-2xl text-purple-300 font-medium">ชีวิตการทำงานในโลกดิจิทัล</p>
+                        </div>
+                        
+                        <!-- Tagline -->
+                        <p class="text-gray-400 text-lg mb-8 max-w-md mx-auto">
+                            เกมบทบาทสมมติที่จะพาคุณเรียนรู้กฎหมายดิจิทัล
+                            ผ่านการตัดสินใจในสถานการณ์จริง
+                        </p>
+                        
+                        <!-- Start Button -->
+                        <button onclick="startGame(); playSoundEffect('click');" class="game-btn px-12 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl text-xl font-bold pulse-glow">
+                            🎮 เริ่มเกม
+                        </button>
+                        
+                        <!-- Features -->
+                        <div class="mt-10 flex flex-wrap justify-center gap-4 text-sm text-gray-400">
+                            <span class="px-3 py-1 glass-effect rounded-full">🎭 4 บทบาท</span>
+                            <span class="px-3 py-1 glass-effect rounded-full">🎯 หลายฉากจบ</span>
+                            <span class="px-3 py-1 glass-effect rounded-full">⚡ เหตุการณ์สุ่ม</span>
+                            <span class="px-3 py-1 glass-effect rounded-full">📚 เรียนรู้กฎหมาย</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderIntroScreen(app) {
+            app.innerHTML = `
+                <div class="min-h-full flex flex-col p-6">
+                    <!-- Header -->
+                    <div class="text-center mb-8 slide-in">
+                        <h2 class="text-3xl font-bold mb-2">📖 วิธีเล่น</h2>
+                        <p class="text-gray-400">ทำความเข้าใจก่อนเริ่มเกม</p>
+                    </div>
+                    
+                    <!-- Rules -->
+                    <div class="flex-1 max-w-2xl mx-auto w-full space-y-4">
+                        <div class="glass-effect rounded-xl p-5 slide-in" style="animation-delay: 0.1s;">
+                            <div class="flex items-start gap-4">
+                                <span class="text-3xl">🎭</span>
+                                <div>
+                                    <h3 class="font-bold text-lg mb-1">เลือกบทบาท</h3>
+                                    <p class="text-gray-400 text-sm">เลือกอาชีพที่ต้องการสวมบทบาท แต่ละอาชีพมีสถานการณ์และกฎหมายที่เกี่ยวข้องต่างกัน</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="glass-effect rounded-xl p-5 slide-in" style="animation-delay: 0.2s;">
+                            <div class="flex items-start gap-4">
+                                <span class="text-3xl">⚖️</span>
+                                <div>
+                                    <h3 class="font-bold text-lg mb-1">ตัดสินใจในสถานการณ์</h3>
+                                    <p class="text-gray-400 text-sm">แต่ละสถานการณ์จะมีตัวเลือกให้เลือก การตัดสินใจจะส่งผลต่อค่าสถานะ</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="glass-effect rounded-xl p-5 slide-in" style="animation-delay: 0.3s;">
+                            <div class="flex items-start gap-4">
+                                <span class="text-3xl">📊</span>
+                                <div>
+                                    <h3 class="font-bold text-lg mb-1">ระบบค่าสถานะ</h3>
+                                    <div class="flex flex-wrap gap-2 mt-2">
+                                        <span class="px-2 py-1 bg-emerald-500/20 text-emerald-400 rounded text-xs">⚖️ ความถูกต้องตามกฎหมาย</span>
+                                        <span class="px-2 py-1 bg-yellow-500/20 text-yellow-400 rounded text-xs">⭐ ความน่าเชื่อถือ</span>
+                                        <span class="px-2 py-1 bg-blue-500/20 text-blue-400 rounded text-xs">💰 กำไร/ความเสียหาย</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="glass-effect rounded-xl p-5 slide-in" style="animation-delay: 0.4s;">
+                            <div class="flex items-start gap-4">
+                                <span class="text-3xl">⚡</span>
+                                <div>
+                                    <h3 class="font-bold text-lg mb-1">ด่านพิเศษ</h3>
+                                    <p class="text-gray-400 text-sm">
+                                        <span class="text-red-400">🚨 ด่านฉุกเฉิน</span> - ต้องตัดสินใจภายในเวลาจำกัด<br>
+                                        <span class="text-purple-400">🎲 เหตุการณ์สุ่ม</span> - อาจเกิดขึ้นระหว่างเล่น
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="glass-effect rounded-xl p-5 slide-in" style="animation-delay: 0.5s;">
+                            <div class="flex items-start gap-4">
+                                <span class="text-3xl">🏆</span>
+                                <div>
+                                    <h3 class="font-bold text-lg mb-1">ฉากจบ</h3>
+                                    <div class="flex flex-wrap gap-2 mt-2">
+                                        <span class="px-2 py-1 bg-green-500/20 text-green-400 rounded text-xs">🌟 Digital Professional</span>
+                                        <span class="px-2 py-1 bg-yellow-500/20 text-yellow-400 rounded text-xs">⚠️ เสี่ยงโดนฟ้อง</span>
+                                        <span class="px-2 py-1 bg-red-500/20 text-red-400 rounded text-xs">💀 Game Over</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Button -->
+                    <div class="text-center mt-6 slide-in" style="animation-delay: 0.6s;">
+                        <button onclick="goToCharacterSelect(); playSoundEffect('click');" class="game-btn px-10 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-xl text-lg font-bold">
+                            เลือกตัวละคร →
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderCharacterScreen(app) {
+            app.innerHTML = `
+                <div class="min-h-full flex flex-col p-6">
+                    <!-- Header -->
+                    <div class="text-center mb-6 slide-in">
+                        <h2 class="text-3xl font-bold mb-2">🎭 เลือกบทบาท</h2>
+                        <p class="text-gray-400">เลือกอาชีพที่คุณต้องการสวมบทบาท</p>
+                    </div>
+                    
+                    <!-- Character Grid -->
+                    <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 max-w-4xl mx-auto w-full">
+                        ${characters.map((char, index) => `
+                            <div class="character-card glass-effect rounded-2xl p-6 cursor-pointer hover:neon-border slide-in" 
+                                style="animation-delay: ${index * 0.1}s;"
+                                onclick="selectCharacter('${char.id}'); playSoundEffect('click');">
+                                <div class="flex items-center gap-4 mb-4">
+                                    <div class="w-16 h-16 rounded-xl bg-gradient-to-br ${char.color} flex items-center justify-center text-4xl">
+                                        ${char.icon}
+                                    </div>
+                                    <div>
+                                        <h3 class="text-xl font-bold">${char.name}</h3>
+                                        <p class="text-gray-400 text-sm">${char.description}</p>
+                                    </div>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    ${char.laws.map(law => `
+                                        <span class="px-3 py-1 bg-white/10 rounded-full text-xs text-gray-300">${law}</span>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    
+                    <!-- Back Button -->
+                    <div class="text-center mt-6">
+                        <button onclick="goBack(); playSoundEffect('click');" class="game-btn px-6 py-2 bg-gray-700 rounded-lg text-sm">
+                            ← กลับ
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderScenarioScreen(app) {
+            const char = characters.find(c => c.id === gameState.selectedCharacter);
+            const scenarioList = scenarios[gameState.selectedCharacter];
+            const scenario = scenarioList[gameState.currentScenario];
+            
+            if (!scenario) {
+                checkEnding();
+                return;
+            }
+
+            const isEmergency = scenario.type === 'emergency';
+            
+            app.innerHTML = `
+                <div class="min-h-full flex flex-col p-4 md:p-6">
+                    <!-- Top Bar -->
+                    <div class="flex items-center justify-between mb-4 slide-in">
+                        <!-- Character Info -->
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-lg bg-gradient-to-br ${char.color} flex items-center justify-center text-xl">
+                                ${char.icon}
+                            </div>
+                            <div>
+                                <p class="font-bold text-sm">${char.name}</p>
+                                <p class="text-xs text-gray-400">ด่าน ${gameState.currentScenario + 1}/${scenarioList.length}</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Progress -->
+                        <div class="flex gap-1">
+                            ${scenarioList.map((_, i) => `
+                                <div class="w-3 h-3 rounded-full progress-segment ${i < gameState.currentScenario ? 'bg-green-500' : i === gameState.currentScenario ? 'bg-indigo-500' : 'bg-gray-600'}"></div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    
+                    <!-- Stats Bar -->
+                    <div class="grid grid-cols-3 gap-2 mb-4 slide-in" style="animation-delay: 0.1s;">
+                        <div class="glass-effect rounded-lg p-3 text-center">
+                            <div class="text-lg mb-1">⚖️</div>
+                            <div class="text-xs text-gray-400 mb-1">กฎหมาย</div>
+                            <div class="h-2 bg-gray-700 rounded-full overflow-hidden">
+                                <div class="h-full stat-bar ${gameState.stats.legal >= 50 ? 'bg-emerald-500' : 'bg-red-500'}" style="width: ${gameState.stats.legal}%"></div>
+                            </div>
+                            <div class="text-xs mt-1 font-bold ${gameState.stats.legal >= 50 ? 'text-emerald-400' : 'text-red-400'}">${gameState.stats.legal}%</div>
+                        </div>
+                        <div class="glass-effect rounded-lg p-3 text-center">
+                            <div class="text-lg mb-1">⭐</div>
+                            <div class="text-xs text-gray-400 mb-1">ชื่อเสียง</div>
+                            <div class="h-2 bg-gray-700 rounded-full overflow-hidden">
+                                <div class="h-full stat-bar ${gameState.stats.reputation >= 50 ? 'bg-yellow-500' : 'bg-red-500'}" style="width: ${gameState.stats.reputation}%"></div>
+                            </div>
+                            <div class="text-xs mt-1 font-bold ${gameState.stats.reputation >= 50 ? 'text-yellow-400' : 'text-red-400'}">${gameState.stats.reputation}%</div>
+                        </div>
+                        <div class="glass-effect rounded-lg p-3 text-center">
+                            <div class="text-lg mb-1">💰</div>
+                            <div class="text-xs text-gray-400 mb-1">กำไร</div>
+                            <div class="h-2 bg-gray-700 rounded-full overflow-hidden">
+                                <div class="h-full stat-bar ${gameState.stats.profit >= 50 ? 'bg-blue-500' : 'bg-red-500'}" style="width: ${gameState.stats.profit}%"></div>
+                            </div>
+                            <div class="text-xs mt-1 font-bold ${gameState.stats.profit >= 50 ? 'text-blue-400' : 'text-red-400'}">${gameState.stats.profit}%</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Scenario Card -->
+                    <div class="flex-1 flex flex-col">
+                        <!-- Emergency Timer -->
+                        ${isEmergency ? `
+                            <div class="mb-4 slide-in" style="animation-delay: 0.2s;">
+                                <div class="bg-red-500/20 border border-red-500 rounded-lg p-3 text-center">
+                                    <span class="text-red-400 font-bold text-lg">🚨 ด่านฉุกเฉิน! ⏱️ <span id="timer">${gameState.timerValue / 10}</span> วินาที</span>
+                                    <div class="h-2 bg-red-900 rounded-full mt-2 overflow-hidden">
+                                        <div id="timer-bar" class="h-full bg-red-500 timer-bar" style="width: 100%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        ` : ''}
+                        
+                        <!-- Scenario Content -->
+                        <div class="glass-effect rounded-2xl p-6 mb-4 slide-in ${isEmergency ? 'border-2 border-red-500' : ''}" style="animation-delay: 0.2s;">
+                            <div class="flex items-center gap-2 mb-3">
+                                ${scenario.type === 'hard' ? '<span class="px-2 py-1 bg-purple-500/30 text-purple-300 rounded text-xs">🤔 ตัดสินใจยาก</span>' : ''}
+                                ${scenario.type === 'emergency' ? '<span class="px-2 py-1 bg-red-500/30 text-red-300 rounded text-xs animate-pulse">🚨 ฉุกเฉิน</span>' : ''}
+                            </div>
+                            <h3 class="text-xl md:text-2xl font-bold mb-3">${scenario.title}</h3>
+                            <p class="text-gray-300 leading-relaxed">${scenario.description}</p>
+                        </div>
+                        
+                        <!-- Options -->
+                        <div class="space-y-3 slide-in" style="animation-delay: 0.3s;">
+                            ${scenario.options.map((opt, index) => `
+                                <button onclick="selectOption(${index}); playSoundEffect('click');" 
+                                        class="scenario-option w-full text-left p-4 glass-effect rounded-xl hover:scale-[1.02] transition-all">
+                                    <span class="text-base md:text-lg">${opt.text}</span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Start timer for emergency scenarios
+            if (isEmergency) {
+                startEmergencyTimer(scenario);
+            }
+        }
+
+        function renderResultScreen(app) {
+            const lastDecision = gameState.decisions[gameState.decisions.length - 1];
+            const isCorrect = lastDecision.isCorrect;
+            
+            app.innerHTML = `
+                <div class="min-h-full flex flex-col items-center justify-center p-6">
+                    <div class="max-w-lg w-full text-center">
+                        <!-- Result Icon -->
+                        <div class="text-7xl mb-4 slide-in ${!isCorrect ? 'shake' : ''}">
+                            ${isCorrect ? '✅' : '❌'}
+                        </div>
+                        
+                        <!-- Result Title -->
+                        <h2 class="text-2xl font-bold mb-4 slide-in" style="animation-delay: 0.1s;">
+                            ${isCorrect ? 'การตัดสินใจที่ดี!' : 'ต้องระวังมากกว่านี้!'}
+                        </h2>
+                        
+                        <!-- Feedback -->
+                        <div class="glass-effect rounded-xl p-6 mb-6 slide-in" style="animation-delay: 0.2s;">
+                            <p class="text-gray-300 leading-relaxed">${lastDecision.feedback}</p>
+                        </div>
+                        
+                        <!-- Stats Change -->
+                        <div class="grid grid-cols-3 gap-3 mb-6 slide-in" style="animation-delay: 0.3s;">
+                            <div class="glass-effect rounded-lg p-3">
+                                <div class="text-2xl mb-1">⚖️</div>
+                                <div class="text-sm font-bold ${lastDecision.effects.legal >= 0 ? 'text-green-400' : 'text-red-400'}">
+                                    ${lastDecision.effects.legal >= 0 ? '+' : ''}${lastDecision.effects.legal}
+                                </div>
+                            </div>
+                            <div class="glass-effect rounded-lg p-3">
+                                <div class="text-2xl mb-1">⭐</div>
+                                <div class="text-sm font-bold ${lastDecision.effects.reputation >= 0 ? 'text-green-400' : 'text-red-400'}">
+                                    ${lastDecision.effects.reputation >= 0 ? '+' : ''}${lastDecision.effects.reputation}
+                                </div>
+                            </div>
+                            <div class="glass-effect rounded-lg p-3">
+                                <div class="text-2xl mb-1">💰</div>
+                                <div class="text-sm font-bold ${lastDecision.effects.profit >= 0 ? 'text-green-400' : 'text-red-400'}">
+                                    ${lastDecision.effects.profit >= 0 ? '+' : ''}${lastDecision.effects.profit}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Continue Button -->
+                        <button onclick="continueGame(); playSoundEffect('click');" class="game-btn px-10 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-xl text-lg font-bold slide-in" style="animation-delay: 0.4s;">
+                            ต่อไป →
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderRandomEventScreen(app) {
+            const event = gameState.currentRandomEvent;
+            
+            app.innerHTML = `
+                <div class="min-h-full flex flex-col items-center justify-center p-6">
+                    <div class="max-w-lg w-full">
+                        <!-- Event Alert -->
+                        <div class="text-center mb-6 slide-in">
+                            <div class="inline-block px-4 py-2 bg-yellow-500/20 border border-yellow-500 rounded-full text-yellow-400 font-bold mb-4 animate-pulse">
+                                🎲 เหตุการณ์สุ่ม!
+                            </div>
+                            <div class="text-6xl mb-4">${event.icon}</div>
+                            <h2 class="text-2xl font-bold mb-2">${event.title}</h2>
+                            <p class="text-gray-400">${event.description}</p>
+                        </div>
+                        
+                        <!-- Options -->
+                        <div class="space-y-3 slide-in" style="animation-delay: 0.2s;">
+                            ${event.options.map((opt, index) => `
+                                <button onclick="selectRandomEventOption(${index}); playSoundEffect('click');" 
+                                        class="scenario-option w-full text-left p-4 glass-effect rounded-xl hover:scale-[1.02] transition-all">
+                                    <span class="text-lg">${opt.text}</span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderEndingScreen(app) {
+            const endings = {
+                professional: {
+                    icon: '🏆',
+                    title: 'Digital Professional',
+                    subtitle: 'คุณคือมืออาชีพในโลกดิจิทัล!',
+                    description: 'คุณผ่านทุกสถานการณ์ด้วยการตัดสินใจที่ถูกต้องตามกฎหมาย รักษาชื่อเสียงและประสบความสำเร็จในอาชีพการงาน',
+                    color: 'from-green-500 to-emerald-500',
+                    bgColor: 'bg-green-500/10',
+                    borderColor: 'border-green-500'
+                },
+                risky: {
+                    icon: '⚠️',
+                    title: 'เสี่ยงโดนฟ้อง',
+                    subtitle: 'รอดตัวแต่ชื่อเสียงเสียหาย',
+                    description: 'คุณรอดพ้นจากการผิดกฎหมายร้ายแรง แต่มีบางครั้งที่ตัดสินใจผิดพลาด ทำให้ชื่อเสียงและความน่าเชื่อถือลดลง',
+                    color: 'from-yellow-500 to-orange-500',
+                    bgColor: 'bg-yellow-500/10',
+                    borderColor: 'border-yellow-500'
+                },
+                gameover: {
+                    icon: '💀',
+                    title: 'Game Over',
+                    subtitle: 'คุณผิดกฎหมายร้ายแรง!',
+                    description: 'การตัดสินใจของคุณนำไปสู่การกระทำผิดกฎหมาย อาจถูกดำเนินคดีและต้องรับผิดชอบทั้งทางแพ่งและอาญา',
+                    color: 'from-red-500 to-rose-500',
+                    bgColor: 'bg-red-500/10',
+                    borderColor: 'border-red-500'
+                }
+            };
+
+            const ending = endings[gameState.ending];
+
+            app.innerHTML = `
+                <div class="min-h-full flex flex-col items-center justify-center p-6">
+                    <div class="max-w-lg w-full text-center ending-card">
+                        <!-- Ending Icon -->
+                        <div class="text-8xl mb-4 float-animation">${ending.icon}</div>
+                        
+                        <!-- Title -->
+                        <h1 class="text-4xl font-black mb-2 bg-gradient-to-r ${ending.color} bg-clip-text text-transparent">
+                            ${ending.title}
+                        </h1>
+                        <p class="text-xl text-gray-400 mb-6">${ending.subtitle}</p>
+                        
+                        <!-- Description -->
+                        <div class="glass-effect rounded-xl p-6 mb-6 ${ending.bgColor} border ${ending.borderColor}">
+                            <p class="text-gray-300 leading-relaxed">${ending.description}</p>
+                        </div>
+                        
+                        <!-- Final Stats -->
+                        <div class="grid grid-cols-3 gap-3 mb-6">
+                            <div class="glass-effect rounded-lg p-4">
+                                <div class="text-3xl mb-2">⚖️</div>
+                                <div class="text-2xl font-bold ${gameState.stats.legal >= 50 ? 'text-emerald-400' : 'text-red-400'}">${gameState.stats.legal}%</div>
+                                <div class="text-xs text-gray-400">กฎหมาย</div>
+                            </div>
+                            <div class="glass-effect rounded-lg p-4">
+                                <div class="text-3xl mb-2">⭐</div>
+                                <div class="text-2xl font-bold ${gameState.stats.reputation >= 50 ? 'text-yellow-400' : 'text-red-400'}">${gameState.stats.reputation}%</div>
+                                <div class="text-xs text-gray-400">ชื่อเสียง</div>
+                            </div>
+                            <div class="glass-effect rounded-lg p-4">
+                                <div class="text-3xl mb-2">💰</div>
+                                <div class="text-2xl font-bold ${gameState.stats.profit >= 50 ? 'text-blue-400' : 'text-red-400'}">${gameState.stats.profit}%</div>
+                                <div class="text-xs text-gray-400">กำไร</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Buttons -->
+                        <div class="flex flex-col gap-3">
+                            <button onclick="restartGame(); playSoundEffect('click');" class="game-btn px-10 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-xl text-lg font-bold">
+                                🔄 เล่นใหม่
+                            </button>
+                            <button onclick="changeCharacter(); playSoundEffect('click');" class="game-btn px-10 py-3 bg-gray-700 rounded-xl">
+                                🎭 เปลี่ยนตัวละคร
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Game Functions
+        function startGame() {
+            gameState.currentScreen = 'intro';
+            startBackgroundMusic();
+            render();
+        }
+
+        function goToCharacterSelect() {
+            gameState.currentScreen = 'character';
+            render();
+        }
+
+        function goBack() {
+            gameState.currentScreen = 'intro';
+            render();
+        }
+
+        function selectCharacter(charId) {
+            gameState.selectedCharacter = charId;
+            gameState.currentScenario = 0;
+            gameState.stats = { legal: 50, reputation: 50, profit: 50 };
+            gameState.decisions = [];
+            gameState.currentScreen = 'scenario';
+            render();
+        }
+
+        let timerInterval = null;
+
+        function startEmergencyTimer(scenario) {
+            gameState.timerValue = 100;
+            clearInterval(timerInterval);
+            
+            timerInterval = setInterval(() => {
+                gameState.timerValue -= 1;
+                
+                const timerEl = document.getElementById('timer');
+                const timerBar = document.getElementById('timer-bar');
+                
+                if (timerEl && timerBar) {
+                    timerEl.textContent = Math.ceil(gameState.timerValue / 10);
+                    timerBar.style.width = `${gameState.timerValue}%`;
+                }
+                
+                if (gameState.timerValue <= 0) {
+                    clearInterval(timerInterval);
+                    // Auto-select worst option
+                    const worstOption = scenario.options.reduce((worst, opt, i) => {
+                        if (opt.effects.legal < scenario.options[worst].effects.legal) return i;
+                        return worst;
+                    }, 0);
+                    selectOption(worstOption);
+                }
+            }, 100);
+        }
+
+        function selectOption(optionIndex) {
+            clearInterval(timerInterval);
+            
+            const scenarioList = scenarios[gameState.selectedCharacter];
+            const scenario = scenarioList[gameState.currentScenario];
+            const option = scenario.options[optionIndex];
+
+            // Apply effects
+            gameState.stats.legal = Math.max(0, Math.min(100, gameState.stats.legal + option.effects.legal));
+            gameState.stats.reputation = Math.max(0, Math.min(100, gameState.stats.reputation + option.effects.reputation));
+            gameState.stats.profit = Math.max(0, Math.min(100, gameState.stats.profit + option.effects.profit));
+
+            // Record decision
+            gameState.decisions.push({
+                scenario: scenario.id,
+                option: optionIndex,
+                effects: option.effects,
+                feedback: option.feedback,
+                isCorrect: option.isCorrect
+            });
+
+            // Play sound based on correctness
+            if (option.isCorrect) {
+                playSoundEffect('correct');
+            } else {
+                playSoundEffect('wrong');
+            }
+
+            // Check for immediate game over
+            if (gameState.stats.legal <= 0) {
+                gameState.ending = 'gameover';
+                gameState.currentScreen = 'ending';
+                render();
+                return;
+            }
+
+            // Show result
+            gameState.currentScreen = 'result';
+            render();
+        }
+
+        function continueGame() {
+            gameState.currentScenario++;
+            
+            // Random event chance (30%)
+            if (Math.random() < 0.3 && gameState.currentScenario < scenarios[gameState.selectedCharacter].length) {
+                triggerRandomEvent();
+                return;
+            }
+            
+            // Check if game completed
+            if (gameState.currentScenario >= scenarios[gameState.selectedCharacter].length) {
+                checkEnding();
+                return;
+            }
+            
+            gameState.currentScreen = 'scenario';
+            render();
+        }
+
+        function triggerRandomEvent() {
+            const availableEvents = randomEvents.filter(e => !gameState.randomEvents.includes(e.id));
+            if (availableEvents.length === 0) {
+                gameState.currentScreen = 'scenario';
+                render();
+                return;
+            }
+            
+            const event = availableEvents[Math.floor(Math.random() * availableEvents.length)];
+            gameState.currentRandomEvent = event;
+            gameState.randomEvents.push(event.id);
+            gameState.currentScreen = 'random_event';
+            playSoundEffect('alert');
+            render();
+        }
+
+        function selectRandomEventOption(optionIndex) {
+            const event = gameState.currentRandomEvent;
+            const option = event.options[optionIndex];
+
+            // Apply effects
+            gameState.stats.legal = Math.max(0, Math.min(100, gameState.stats.legal + option.effects.legal));
+            gameState.stats.reputation = Math.max(0, Math.min(100, gameState.stats.reputation + option.effects.reputation));
+            gameState.stats.profit = Math.max(0, Math.min(100, gameState.stats.profit + option.effects.profit));
+
+            // Check for game over
+            if (gameState.stats.legal <= 0) {
+                gameState.ending = 'gameover';
+                gameState.currentScreen = 'ending';
+                render();
+                return;
+            }
+
+            gameState.currentScreen = 'scenario';
+            render();
+        }
+
+        function checkEnding() {
+            if (gameState.stats.legal >= 70 && gameState.stats.reputation >= 60 && gameState.stats.profit >= 40) {
+                gameState.ending = 'professional';
+                playSoundEffect('victory');
+            } else if (gameState.stats.legal >= 30) {
+                gameState.ending = 'risky';
+                playSoundEffect('alert');
+            } else {
+                gameState.ending = 'gameover';
+                playSoundEffect('gameover');
+            }
+            
+            gameState.currentScreen = 'ending';
+            render();
+        }
+
+        function restartGame() {
+            gameState = {
+                currentScreen: 'scenario',
+                selectedCharacter: gameState.selectedCharacter,
+                stats: { legal: 50, reputation: 50, profit: 50 },
+                progress: 0,
+                currentScenario: 0,
+                decisions: [],
+                randomEvents: [],
+                ending: null,
+                isEmergency: false,
+                timerValue: 100
+            };
+            render();
+        }
+
+        function changeCharacter() {
+            gameState = {
+                currentScreen: 'character',
+                selectedCharacter: null,
+                stats: { legal: 50, reputation: 50, profit: 50 },
+                progress: 0,
+                currentScenario: 0,
+                decisions: [],
+                randomEvents: [],
+                ending: null,
+                isEmergency: false,
+                timerValue: 100
+            };
+            render();
+        }
+
+        // Element SDK Integration
+        async function onConfigChange(newConfig) {
+            config = { ...config, ...newConfig };
+            render();
+        }
+
+        function mapToCapabilities(config) {
+            return {
+                recolorables: [],
+                borderables: [],
+                fontEditable: undefined,
+                fontSizeable: undefined
+            };
+        }
+
+        function mapToEditPanelValues(config) {
+            return new Map([
+                ["game_title", config.game_title || defaultConfig.game_title]
+            ]);
+        }
+
+        // Initialize
+        if (window.elementSdk) {
+            window.elementSdk.init({
+                defaultConfig,
+                onConfigChange,
+                mapToCapabilities,
+                mapToEditPanelValues
+            });
+            config = window.elementSdk.config || defaultConfig;
+        }
+
+        render();
+    </script>
+</body>
+</html>
